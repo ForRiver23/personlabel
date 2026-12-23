@@ -1,0 +1,12 @@
+# Keep this file ASCII: on Chinese Windows pip reads it with the GBK locale encoding.
+# RTX 50 series GPUs need the CUDA 12.8 build; torch and torchvision must both be CUDA builds.
+--extra-index-url https://download.pytorch.org/whl/cu128
+torch==2.10.0+cu128
+torchvision==0.25.0+cu128
+
+ultralytics==8.4.203
+rfdetr[train]==1.11.2
+opencv-python==5.0.0.93
+pycocotools>=2.0.8
+PyYAML>=6.0
+pytest>=8.0

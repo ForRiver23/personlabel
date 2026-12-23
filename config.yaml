@@ -1,0 +1,68 @@
+# 工作区：帧、预标注、复核批次、数据集和训练结果都放在这里。
+workspace: workspace
+# auto 优先用 GPU；也可以写 cuda 或 cpu。
+device: auto
+seed: 42
+
+extract:
+  # 每秒抽几帧。
+  fps: 1.0
+  jpeg_quality: 95
+  dedupe: true
+  # 去重时只有“全局哈希接近”且“局部变化极小”才算重复，
+  # 这样固定摄像头里走动的小人物不会被当成重复帧丢掉。
+  hash_distance: 4
+  changed_pixels: 0.002
+  # 画面再静止，也至少每隔这么多秒保留一帧（可作负样本）。
+  max_gap_seconds: 30
+
+# 按场景划分的目标比例，同一场景只会进入一个划分。
+split:
+  train: 0.7
+  val: 0.2
+  test: 0.1
+
+prelabel:
+  # 模型写法：
+  #   ultralytics:<权重路径>          例如 ultralytics:weights/yolo11m.pt
+  #   rfdetr:<尺寸>[:<权重路径>]      例如 rfdetr:medium
+  models:
+    - ultralytics:weights/yolo11m.pt
+    - rfdetr:medium
+  # 阈值放低是为了少漏人，误检由人工删除。
+  conf: 0.1
+  fusion_iou: 0.55
+  batch: 8
+  imgsz: 640
+  # 复核队列里混入多少比例的随机帧，避免数据全偏向难样本。
+  random_fraction: 0.1
+
+review:
+  # 融合分数低于它的框不显示给复核人员。
+  # 双模型时，只被一个模型检出的框分数会减半。
+  min_score: 0.15
+  batch_size: 500
+
+train:
+  # 要部署的模型，默认偏实时。预标注不赶时间，所以 prelabel.models 用更大的模型保证质量。
+  model: ultralytics:weights/yolo11s.pt
+  epochs: 100
+  imgsz: 640
+  batch: 16
+  workers: 4
+  patience: 30
+  # 只对 Ultralytics 模型生效。不要用 auto：数据少时它会选学习率偏高的 AdamW，
+  # 实测第 2 轮 mAP 就从 0.97 掉到 0。微调应该用较低的学习率。
+  optimizer: SGD
+  lr0: 0.001
+  # RF-DETR 显存占用更高，等效批大小 = rfdetr_batch × rfdetr_grad_accum。
+  rfdetr_batch: 4
+  rfdetr_grad_accum: 4
+
+evaluate:
+  # AP 只看排序，这里的下限必须足够低，否则置信度偏低的模型会被算成几乎为 0。
+  conf: 0.001
+  # 计算 precision / recall 时使用的置信度阈值。
+  report_conf: 0.25
+  batch: 8
+  imgsz: 640

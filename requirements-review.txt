@@ -1,0 +1,3 @@
+# Review tool. Install into its own environment (.venv-review), not the training one:
+# its dependencies conflict with the training stack.
+x-anylabeling-cvhub[cpu]==4.3.1
